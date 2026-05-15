@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>♻️ Upcycle AI – DIY Project Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* ── Dark charcoal + muted green palette ── */
+      --green:        #4ade80;   /* muted soft green — easy on eyes */
+      --green-dim:    #86efac;   /* lighter green for accents */
+      --green-glow:   rgba(74,222,128,.08);
+
+      --bg:           #0c0c0c;   /* near-black page background */
+      --surface:      #141414;   /* panel background */
+      --card:         #1a1a1a;   /* card background */
+      --card-hover:   #202020;
+      --border:       #252525;   /* very subtle border */
+      --border-lit:   #333333;   /* slightly visible border */
+
+      --text:         #d4d4d4;   /* soft white — not pure white */
+      --muted:        #5a5a5a;   /* dimmed text */
+      --accent:       #888888;   /* secondary labels */
+      --danger-bg:    #1a0a0a;
+      --danger-border:#4a1a1a;
+      --danger:       #c87070;   /* muted red */
+      --radius:       12px;
+      --shadow:       0 4px 24px rgba(0,0,0,.7);
+    }
+
+    body {
+      font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 24px 26px;
+      text-align: center;
+    }
+    header .logo { font-size: 2.6rem; }
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 800;
+      font-family: 'DM Serif Display', serif;
+      background: linear-gradient(90deg, #3d9e5f, #5ab878);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 8px 0 6px;
+    }
+    header p { color: var(--muted); font-size: .92rem; }
+
+    /* ── Layout ───────────────────────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    /* ── Input Panel ──────────────────────────────────────────────────────── */
+    .input-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 36px;
+      box-shadow: var(--shadow);
+    }
+    .input-panel h2 {
+      font-size: .78rem;
+      color: var(--green);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      font-weight: 700;
+    }
+
+    /* ── Combined input layout ────────────────────────────────────────────── */
+    .combined-input {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0;
+      align-items: start;
+    }
+    .combined-col { display: flex; flex-direction: column; gap: 12px; }
+
+    .col-label {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 2px;
+    }
+    .col-hint {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .combined-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+      padding-top: 120px;   /* align with middle of upload zone */
+    }
+    .combined-divider span {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 700px) {
+      .combined-input {
+        grid-template-columns: 1fr;
+      }
+      .combined-divider {
+        padding: 8px 0;
+        padding-top: 8px;
+      }
+      .combined-divider span { width: 100%; border-radius: 6px; }
+    }
+
+    /* Image Upload */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s;
+      position: relative;
+      background: var(--card);
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--green);
+      background: var(--green-glow);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-zone .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .upload-zone p { color: var(--muted); font-size: .9rem; }
+    .upload-zone p span { color: var(--green); font-weight: 600; }
+
+    #image-preview-wrap {
+      margin-top: 16px;
+      display: none;
+      position: relative;
+      text-align: center;
+    }
+    #image-preview {
+      max-height: 220px;
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+    }
+    #remove-image {
+      position: absolute;
+      top: 6px; right: 6px;
+      background: rgba(0,0,0,.7);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 28px; height: 28px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Detected materials chips */
+    #detected-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+    #detected-wrap label {
+      font-size: .8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: rgba(74,222,128,.08);
+      border: 1px solid rgba(74,222,128,.2);
+      color: var(--green);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip button {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: .9rem; line-height: 1;
+      padding: 0;
+    }
+    .chip button:hover { color: var(--danger); }
+
+    /* Text input tab */
+    .material-input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .material-input-row input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .material-input-row input:focus { border-color: var(--green); }
+    .material-input-row input::placeholder { color: var(--muted); }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: #2d6a42;
+      color: #c8e6c9;
+      font-weight: 700;
+      border: 1px solid #3a7a50;
+    }
+    .btn-primary:hover { background: #357a4d; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-lit);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--green); color: var(--text); }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Status / Error ───────────────────────────────────────────────────── */
+    #status-bar {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 28px;
+      font-size: .9rem;
+    }
+    #status-bar.error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    #status-bar.loading { color: var(--green-dim); }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ──────────────────────────────────────────────────────────── */
+    #results-section { display: none; }
+    #results-section h2 {
+      font-size: 1.3rem;
+      color: var(--green);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+      animation: fadeUp .4s ease both;
+    }
+    .project-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 32px rgba(74,222,128,.07);
+      border-color: #2d6a42;
+      background: var(--card-hover);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card-emoji { font-size: 2rem; flex-shrink: 0; }
+    .card-title { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .card-desc { font-size: .88rem; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
+
+    .card-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .badge {
+      font-size: .75rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .badge-easy   { background: rgba(74,222,128,.1);   color: #6abf7a; }
+    .badge-medium { background: rgba(200,160,60,.1);   color: #b89a50; }
+    .badge-hard   { background: rgba(200,80,80,.1);    color: #b06060; }
+    .badge-time   { background: rgba(120,120,120,.1);  color: #888888; }
+
+    .card-materials {
+      margin-bottom: 14px;
+    }
+    .card-materials label {
+      font-size: .75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .mat-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mat-chip {
+      background: rgba(74,222,128,.06);
+      border: 1px solid rgba(74,222,128,.15);
+      color: #5a9e6a;
+      border-radius: 12px;
+      padding: 2px 9px;
+      font-size: .78rem;
+    }
+
+    .steps-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: .82rem;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: all .2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .steps-toggle:hover { border-color: #2d6a42; color: var(--text); }
+    .steps-toggle .arrow { transition: transform .2s; }
+    .steps-toggle.open .arrow { transform: rotate(180deg); }
+
+    .steps-list {
+      display: none;
+      margin-top: 10px;
+      padding-left: 0;
+      list-style: none;
+    }
+    .steps-list.open { display: block; }
+    .steps-list li {
+      display: flex;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .steps-list li:last-child { border-bottom: none; }
+    .step-num {
+      background: #2d6a42;
+      color: #c8e6c9;
+      border-radius: 50%;
+      width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── Responsive ───────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .action-row { flex-direction: column; }
+      .btn { width: 100%; justify-content: center; }
+    }
+
+    /* ── Project image preview ────────────────────────────────────────────── */
+    .btn-img-gen {
+      margin-top: 12px;
+      width: 100%;
+      justify-content: center;
+      background: rgba(74,222,128,.06);
+      border: 1px solid rgba(74,222,128,.15);
+      color: #5a9e6a;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-img-gen:hover { background: rgba(74,222,128,.12); border-color: #3d7a50; color: var(--green); }
+    .btn-img-gen:disabled { opacity: .4; cursor: not-allowed; }
+
+    .img-preview-wrap {
+      margin-top: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .project-img-preview {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">♻️</div>
+  <h1>Upcycle AI Generator</h1>
+  <p>Upload a photo of your scrap materials — AI will detect them and generate creative DIY project ideas!</p>
+</header>
+
+<!-- ── Main ────────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Input Panel -->
+  <div class="input-panel">
+    <h2>🗂️ Step 1 — Add Your Materials</h2>
+
+    <!-- Combined layout: image upload + text input side by side -->
+    <div class="combined-input">
+
+      <!-- Left: Image upload -->
+      <div class="combined-col">
+        <p class="col-label">📷 Upload Image</p>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="image-input" accept="image/*" />
+          <div class="upload-icon">🖼️</div>
+          <p><span>Click to upload</span> or drag & drop</p>
+          <p style="margin-top:4px;font-size:.78rem;">PNG, JPG, WEBP up to 10 MB</p>
+        </div>
+
+        <div id="image-preview-wrap">
+          <img id="image-preview" src="" alt="Preview" />
+          <button id="remove-image" title="Remove image">✕</button>
+        </div>
+
+        <div id="detected-wrap">
+          <label>🔍 Detected Materials (click ✕ to remove)</label>
+          <div class="chip-list" id="detected-chips"></div>
+        </div>
+
+        <div class="action-row" style="margin-top:14px;">
+          <button class="btn btn-primary" id="detect-btn" disabled>
+            🔍 Detect Materials
+          </button>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="combined-divider">
+        <span>+</span>
+      </div>
+
+      <!-- Right: Manual text input -->
+      <div class="combined-col">
+        <p class="col-label">✏️ Type Materials</p>
+        <div class="material-input-row">
+          <input type="text" id="material-input" placeholder="e.g. cardboard, glass jar…" />
+          <button class="btn btn-outline" id="add-material-btn">+ Add</button>
+        </div>
+        <div class="chip-list" id="manual-chips"></div>
+        <p class="col-hint">Tip: separate multiple items with commas and press Add</p>
+      </div>
+
+    </div>
+
+    <!-- Generate Button (shared) -->
+    <div class="action-row" style="margin-top:24px; border-top:1px solid var(--border); padding-top:20px;">
+      <button class="btn btn-primary" id="generate-btn" style="font-size:1rem; padding:13px 28px;">
+        ✨ Generate DIY Projects
+      </button>
+      <button class="btn btn-outline" id="clear-btn">🗑️ Clear All</button>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <div class="spinner" id="spinner"></div>
+    <span id="status-text"></span>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section">
+    <h2>🌿 Generated Project Ideas</h2>
+    <div class="projects-grid" id="projects-grid"></div>
+  </div>
+
+</main>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let uploadedFile = null;
+  let uploadedB64  = "";
+  let uploadedMime = "";
+  let detectedMaterials = [];   // from image detection
+  let manualMaterials   = [];   // from text input
+
+  // ── DOM refs ───────────────────────────────────────────────────────────────
+  const imageInput      = document.getElementById("image-input");
+  const uploadZone      = document.getElementById("upload-zone");
+  const previewWrap     = document.getElementById("image-preview-wrap");
+  const previewImg      = document.getElementById("image-preview");
+  const removeImageBtn  = document.getElementById("remove-image");
+  const detectedWrap    = document.getElementById("detected-wrap");
+  const detectedChips   = document.getElementById("detected-chips");
+  const detectBtn       = document.getElementById("detect-btn");
+  const materialInput   = document.getElementById("material-input");
+  const addMaterialBtn  = document.getElementById("add-material-btn");
+  const manualChips     = document.getElementById("manual-chips");
+  const generateBtn     = document.getElementById("generate-btn");
+  const clearBtn        = document.getElementById("clear-btn");
+  const statusBar       = document.getElementById("status-bar");
+  const statusText      = document.getElementById("status-text");
+  const spinner         = document.getElementById("spinner");
+  const resultsSection  = document.getElementById("results-section");
+  const projectsGrid    = document.getElementById("projects-grid");
+
+  // ── Image Upload ───────────────────────────────────────────────────────────
+  uploadZone.addEventListener("dragover", e => { e.preventDefault(); uploadZone.classList.add("drag-over"); });
+  uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag-over"));
+  uploadZone.addEventListener("drop", e => {
+    e.preventDefault();
+    uploadZone.classList.remove("drag-over");
+    const file = e.dataTransfer.files[0];
+    if (file) handleImageFile(file);
+  });
+
+  imageInput.addEventListener("change", () => {
+    if (imageInput.files[0]) handleImageFile(imageInput.files[0]);
+  });
+
+  function handleImageFile(file) {
+    uploadedFile = file;
+    uploadedMime = file.type || "image/jpeg";
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      uploadedB64 = dataUrl.split(",")[1];
+      previewImg.src = dataUrl;
+      previewWrap.style.display = "block";
+      detectBtn.disabled = false;
+      // Reset previous detection
+      detectedMaterials = [];
+      detectedWrap.style.display = "none";
+      detectedChips.innerHTML = "";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeImageBtn.addEventListener("click", () => {
+    uploadedFile = null; uploadedB64 = ""; uploadedMime = "";
+    previewWrap.style.display = "none";
+    previewImg.src = "";
+    imageInput.value = "";
+    detectBtn.disabled = true;
+    detectedMaterials = [];
+    detectedWrap.style.display = "none";
+    detectedChips.innerHTML = "";
+  });
+
+  // ── Detect Materials ───────────────────────────────────────────────────────
+  detectBtn.addEventListener("click", async () => {
+    if (!uploadedFile) return;
+    showStatus("loading", "🔍 Analyzing image for materials…");
+    detectBtn.disabled = true;
+
+    try {
+      const formData = new FormData();
+      formData.append("image", uploadedFile);
+      const res = await fetch("/detect-materials", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Detection failed");
+
+      detectedMaterials = data.materials;
+      renderChips(detectedChips, detectedMaterials, "detected");
+      detectedWrap.style.display = "block";
+      hideStatus();
+    } catch (err) {
+      const msg = err.message.includes("429") || err.message.includes("Too Many")
+        ? "⏳ Gemini rate limit hit — please wait 30 seconds and try again."
+        : "❌ " + err.message;
+      showStatus("error", msg);
+    } finally {
+      detectBtn.disabled = false;
+    }
+  });
+
+  // ── Manual Materials ───────────────────────────────────────────────────────
+  addMaterialBtn.addEventListener("click", addManualMaterial);
+  materialInput.addEventListener("keydown", e => { if (e.key === "Enter") addManualMaterial(); });
+
+  function addManualMaterial() {
+    const val = materialInput.value.trim();
+    if (!val) return;
+    // Support comma-separated input
+    val.split(",").map(s => s.trim()).filter(Boolean).forEach(m => {
+      if (!manualMaterials.includes(m.toLowerCase())) {
+        manualMaterials.push(m.toLowerCase());
+      }
+    });
+    materialInput.value = "";
+    renderChips(manualChips, manualMaterials, "manual");
+  }
+
+  // ── Chip Rendering ─────────────────────────────────────────────────────────
+  function renderChips(container, list, type) {
+    container.innerHTML = "";
+    list.forEach((mat, i) => {
+      const chip = document.createElement("div");
+      chip.className = "chip";
+      chip.innerHTML = `${mat} <button title="Remove" data-index="${i}" data-type="${type}">✕</button>`;
+      container.appendChild(chip);
+    });
+    container.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.index);
+        if (btn.dataset.type === "detected") {
+          detectedMaterials.splice(idx, 1);
+          renderChips(detectedChips, detectedMaterials, "detected");
+        } else {
+          manualMaterials.splice(idx, 1);
+          renderChips(manualChips, manualMaterials, "manual");
+        }
+      });
+    });
+  }
+
+  // ── Generate Projects ──────────────────────────────────────────────────────
+  generateBtn.addEventListener("click", async () => {
+    const allMaterials = [...new Set([...detectedMaterials, ...manualMaterials])];
+
+    if (allMaterials.length === 0) {
+      showStatus("error", "❌ Please detect materials from an image or type at least one material.");
+      return;
+    }
+
+    showStatus("loading", "✨ Generating creative DIY project ideas…");
+    generateBtn.disabled = true;
+    resultsSection.style.display = "none";
+
+    try {
+      const res = await fetch("/generate-projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ materials: allMaterials }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Generation failed");
+
+      renderProjects(data.projects);
+      hideStatus();
+      resultsSection.style.display = "block";
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      const msg = err.message.includes("rate limit") || err.message.includes("429") || err.message.includes("Rate")
+        ? "⏳ All Gemini keys are rate limited. Wait 1 min or add more keys to .env"
+        : "❌ " + err.message;
+      showStatus("error", msg);
+    } finally {
+      generateBtn.disabled = false;
+    }
+  });
+
+  // ── Render Project Cards ───────────────────────────────────────────────────
+  function renderProjects(projects) {
+    projectsGrid.innerHTML = "";
+    projects.forEach((p, i) => {
+      const diffClass = {
+        "Easy": "badge-easy", "Medium": "badge-medium", "Hard": "badge-hard"
+      }[p.difficulty] || "badge-easy";
+
+      const matsHtml = (p.materials_used || [])
+        .map(m => `<span class="mat-chip">${m}</span>`).join("");
+
+      const stepsHtml = (p.steps || [])
+        .map((s, si) => `<li><span class="step-num">${si + 1}</span><span>${s}</span></li>`)
+        .join("");
+
+      const card = document.createElement("div");
+      card.className = "project-card";
+      card.style.animationDelay = `${i * 0.07}s`;
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="card-emoji">${p.emoji || "🔨"}</span>
+          <div>
+            <div class="card-title">${p.title}</div>
+          </div>
+        </div>
+        <p class="card-desc">${p.description}</p>
+        <div class="card-meta">
+          <span class="badge ${diffClass}">${p.difficulty}</span>
+          <span class="badge badge-time">⏱ ${p.estimated_time}</span>
+        </div>
+        <div class="card-materials">
+          <label>Materials Used</label>
+          <div class="mat-chips">${matsHtml}</div>
+        </div>
+        <button class="steps-toggle" onclick="toggleSteps(this)">
+          📋 View Step-by-Step Instructions <span class="arrow">▼</span>
+        </button>
+        <ul class="steps-list">${stepsHtml}</ul>
+        <button class="btn btn-img-gen" onclick="generateProjectImage(this)"
+          data-title="${p.title}"
+          data-materials='${JSON.stringify(p.materials_used || [])}'
+          data-steps='${JSON.stringify(p.steps || [])}'>
+          🖼️ Preview Finished Product
+        </button>
+        <div class="img-preview-wrap" style="display:none;">
+          <img class="project-img-preview" src="" alt="AI generated preview" />
+        </div>
+      `;
+      projectsGrid.appendChild(card);
+    });
+  }
+
+  function toggleSteps(btn) {
+    btn.classList.toggle("open");
+    btn.nextElementSibling.classList.toggle("open");
+  }
+
+  // ── Clear All ──────────────────────────────────────────────────────────────
+  clearBtn.addEventListener("click", () => {
+    uploadedFile = null; uploadedB64 = ""; uploadedMime = "";
+    previewWrap.style.display = "none";
+    previewImg.src = "";
+    imageInput.value = "";
+    detectBtn.disabled = true;
+    detectedMaterials = [];
+    detectedWrap.style.display = "none";
+    detectedChips.innerHTML = "";
+    manualMaterials = [];
+    manualChips.innerHTML = "";
+    materialInput.value = "";
+    resultsSection.style.display = "none";
+    projectsGrid.innerHTML = "";
+    hideStatus();
+  });
+
+  // ── Image generation queue ────────────────────────────────────────────────
+  // Runs one image request at a time to avoid rate limiting.
+  const imgQueue = [];
+  let imgBusy = false;
+
+  function enqueueImageGen(btn) {
+    imgQueue.push(btn);
+    btn.disabled = true;
+    if (!imgBusy) processQueue();
+    else btn.textContent = `⏳ Waiting… (${imgQueue.length} in queue)`;
+  }
+
+  async function processQueue() {
+    if (imgQueue.length === 0) { imgBusy = false; return; }
+    imgBusy = true;
+    const btn = imgQueue.shift();
+
+    // Update queue position labels for remaining items
+    imgQueue.forEach((b, i) => b.textContent = `⏳ Waiting… (${i + 1} in queue)`);
+
+    await runImageGen(btn);
+    processQueue();
+  }
+
+  async function runImageGen(btn) {
+    const title     = btn.dataset.title;
+    const materials = JSON.parse(btn.dataset.materials || "[]");
+    const steps     = JSON.parse(btn.dataset.steps || "[]");
+    const wrap      = btn.nextElementSibling;
+    const img       = wrap.querySelector(".project-img-preview");
+
+    btn.textContent = "⏳ Generating image…";
+
+    try {
+      const res = await fetch("/generate-image", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ title, materials_used: materials, steps }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Image generation failed");
+
+      img.src            = `data:${data.mime};base64,${data.image_b64}`;
+      wrap.style.display = "block";
+      btn.textContent    = "🔄 Regenerate Image";
+      btn.disabled       = false;
+      // Re-clicking regenerate goes back through the queue
+      btn.onclick = () => enqueueImageGen(btn);
+    } catch (err) {
+      btn.textContent = "❌ Failed — click to retry";
+      btn.disabled    = false;
+      btn.onclick     = () => enqueueImageGen(btn);
+    }
+  }
+
+  // ── Generate project image (entry point) ──────────────────────────────────
+  function generateProjectImage(btn) {
+    enqueueImageGen(btn);
+  }
+
+  // ── Status Helpers ─────────────────────────────────────────────────────────
+  function showStatus(type, msg) {
+    statusBar.style.display = "flex";
+    statusBar.className = type === "error" ? "error" : "loading";
+    statusText.textContent = msg;
+    spinner.style.display = type === "loading" ? "block" : "none";
+  }
+  function hideStatus() {
+    statusBar.style.display = "none";
+  }
+</script>
+</body>
+</html>
